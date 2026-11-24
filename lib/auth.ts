@@ -5,6 +5,11 @@ import { mongodbAdapter } from "@better-auth/mongo-adapter"
 const client = new MongoClient(process.env.MONGODB_URL as string)
 const db = client.db("wedplan")
 
+// The profile routes write to the same `user` document better-auth reads from
+// (better-auth's own /update-user endpoint refuses `email`), so they share
+// this handle instead of opening a second connection pool.
+export { db as mongoDb }
+
 export const auth = betterAuth({
   //...
 

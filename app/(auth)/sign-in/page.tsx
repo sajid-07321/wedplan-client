@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { use, useState } from "react"
 import Link from "next/link"
 
 import { Button } from "@/components/ui/button"
@@ -45,12 +45,29 @@ function FieldIcon({ icon: Icon }: { icon: typeof Mail }) {
   )
 }
 
-export default function SignInPage() {
+export default function SignInPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ callbackURL?: string }>
+}) {
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [errorMessage, setErrorMessage] = useState("")
 
   const router = useRouter()
+
+  // Where to land after signing in (e.g. the service page that bounced an
+  // anonymous visitor here). `callbackURL` is the contract shared with
+  // proxy.ts; only same-origin relative paths are followed, so a crafted
+  // `?callbackURL=https://evil.example` can never become an off-site
+  // redirect — anything else falls back to the visitor's own portal.
+  const { callbackURL } = use(searchParams)
+  const nextPath =
+    typeof callbackURL === "string" &&
+    callbackURL.startsWith("/") &&
+    !callbackURL.startsWith("//")
+      ? callbackURL
+      : "/dashboard"
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -66,7 +83,7 @@ export default function SignInPage() {
       const { error } = await authClient.signIn.email({
         email,
         password,
-        callbackURL: "/dashboard",
+        callbackURL: nextPath,
       })
 
       if (error) {
@@ -74,8 +91,10 @@ export default function SignInPage() {
         return
       }
 
-      // "/dashboard" redirects to the portal matching the user's role.
-      router.push("/dashboard")
+      // "/dashboard" resolves to the portal matching the user's role; a
+      // `callbackURL` path takes them back to whatever they were trying to
+      // open (e.g. the service detail page that bounced them here).
+      router.push(nextPath)
       router.refresh()
     } catch {
       setErrorMessage("Something went wrong. Please try again.")
@@ -87,7 +106,7 @@ export default function SignInPage() {
   async function handleGoogleSignIn() {
     const { error } = await authClient.signIn.social({
       provider: "google",
-      callbackURL: "/dashboard",
+      callbackURL: nextPath,
     })
 
     if (error) {

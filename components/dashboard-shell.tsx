@@ -43,7 +43,7 @@ export function DashboardShell({
   if (portal && isPathActive(pathname, basePath)) {
     return (
       <section
-        className="relative min-h-[calc(100svh-7rem)]"
+        className="dark relative min-h-[calc(100svh-7rem)]"
         style={{ backgroundColor: dashboardBackground }}
       >
         {/* Same ambient treatment as the home sections */}
@@ -64,6 +64,7 @@ export function DashboardShell({
 
   return (
     <SidebarProvider
+      className="dark"
       style={{ backgroundColor: dashboardBackground, ...sidebarTheme }}
     >
       <DashboardSidebar role={role} />

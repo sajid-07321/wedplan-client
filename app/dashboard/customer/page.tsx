@@ -8,7 +8,9 @@ import {
   Search,
 } from "lucide-react"
 import { requireRole } from "@/lib/session"
+import { listCustomerBookings } from "@/lib/bookings"
 import { cn } from "@/lib/utils"
+import { BookingCard } from "./bookings/booking-card"
 
 type Stat = {
   id: string
@@ -18,39 +20,47 @@ type Stat = {
   iconClassName: string
 }
 
-const stats: Stat[] = [
-  {
-    id: "total-requests",
-    label: "Total Booking Requests",
-    value: 0,
-    icon: CalendarDays,
-    iconClassName: "bg-[#b12c2c]/20 text-[#ef9a9a]",
-  },
-  {
-    id: "pending",
-    label: "Pending Bookings",
-    value: 0,
-    icon: Clock,
-    iconClassName: "bg-[#e9c46a]/15 text-[#e9c46a]",
-  },
-  {
-    id: "accepted",
-    label: "Accepted Bookings",
-    value: 0,
-    icon: CheckCircle2,
-    iconClassName: "bg-[#3f8f5f]/20 text-[#8ad6a8]",
-  },
-  {
-    id: "rejected",
-    label: "Rejected Bookings",
-    value: 0,
-    icon: CircleX,
-    iconClassName: "bg-[#b12c2c]/15 text-[#f08a8a]",
-  },
-]
+const RECENT_LIMIT = 3
 
 const CustomerDashboardPage = async () => {
-  await requireRole("customer")
+  const session = await requireRole("customer")
+  const bookings = await listCustomerBookings(session.user.id)
+
+  const count = (status: string) =>
+    bookings.filter((booking) => booking.status === status).length
+
+  const stats: Stat[] = [
+    {
+      id: "total-requests",
+      label: "Total Booking Requests",
+      value: bookings.length,
+      icon: CalendarDays,
+      iconClassName: "bg-[#b12c2c]/20 text-[#ef9a9a]",
+    },
+    {
+      id: "pending",
+      label: "Pending Bookings",
+      value: count("pending"),
+      icon: Clock,
+      iconClassName: "bg-[#e9c46a]/15 text-[#e9c46a]",
+    },
+    {
+      id: "accepted",
+      label: "Accepted Bookings",
+      value: count("accepted"),
+      icon: CheckCircle2,
+      iconClassName: "bg-[#3f8f5f]/20 text-[#8ad6a8]",
+    },
+    {
+      id: "rejected",
+      label: "Rejected Bookings",
+      value: count("rejected"),
+      icon: CircleX,
+      iconClassName: "bg-[#b12c2c]/15 text-[#f08a8a]",
+    },
+  ]
+
+  const recent = bookings.slice(0, RECENT_LIMIT)
 
   return (
     <div className="space-y-8">
@@ -116,22 +126,32 @@ const CustomerDashboardPage = async () => {
           </div>
         </div>
 
-        {/* Empty state */}
-        <div className="mt-6 rounded-xl border border-dashed border-white/15 bg-white/[0.02] px-6 py-10 text-center">
-          <p className="text-base font-semibold text-[#f7f0e8]">
-            No booking requests yet
-          </p>
-          <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[#9c8a80]">
-            Explore our wedding marketplace to send your first inquiry.
-          </p>
+        {recent.length > 0 ? (
+          <ul className="mt-6 space-y-4">
+            {recent.map((booking) => (
+              <li key={booking.id}>
+                <BookingCard booking={booking} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          /* Empty state */
+          <div className="mt-6 rounded-xl border border-dashed border-white/15 bg-white/[0.02] px-6 py-10 text-center">
+            <p className="text-base font-semibold text-[#f7f0e8]">
+              No booking requests yet
+            </p>
+            <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[#9c8a80]">
+              Explore our wedding marketplace to send your first inquiry.
+            </p>
 
-          <Link
-            href="/services"
-            className="mt-5 inline-flex h-10 items-center justify-center rounded-lg bg-[#8e2333] px-6 text-sm font-semibold text-white transition-colors hover:bg-[#a52d3f]"
-          >
-            Explore Services
-          </Link>
-        </div>
+            <Link
+              href="/services"
+              className="mt-5 inline-flex h-10 items-center justify-center rounded-lg bg-[#8e2333] px-6 text-sm font-semibold text-white transition-colors hover:bg-[#a52d3f]"
+            >
+              Explore Services
+            </Link>
+          </div>
+        )}
       </section>
     </div>
   )

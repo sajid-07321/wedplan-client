@@ -34,6 +34,15 @@ export function UserAvatar() {
   // "/dashboard" resolves to the user's own portal server-side.
   const dashboardLink = "/dashboard"
 
+  // Portal roles get their own profile screen; admins have no profile page
+  // yet (their sidebar has no entry for one either), so the menu item is
+  // hidden rather than linking somewhere misleading.
+  const profileLink =
+    user.role === "vendor"
+      ? "/dashboard/vendor/profile"
+      : "/dashboard/customer/profile"
+  const showProfileLink = user.role !== "admin"
+
   return (
     <div className="relative">
       {/* Avatar Button */}
@@ -115,14 +124,16 @@ export function UserAvatar() {
                 Dashboard
               </Link>
 
-              <Link
-                href="/profile"
-                onClick={() => setIsOpen(false)}
-                className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-[#39302d] transition hover:bg-[#f7f4f2]"
-              >
-                <Settings className="size-4 text-[#8e2333]" />
-                Profile Settings
-              </Link>
+              {showProfileLink && (
+                <Link
+                  href={profileLink}
+                  onClick={() => setIsOpen(false)}
+                  className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-[#39302d] transition hover:bg-[#f7f4f2]"
+                >
+                  <Settings className="size-4 text-[#8e2333]" />
+                  Profile Settings
+                </Link>
+              )}
             </div>
 
             {/* Logout */}

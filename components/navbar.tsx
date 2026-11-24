@@ -8,7 +8,10 @@ import { UserAvatar } from "@/components/user-avatar"
 import { cn } from "@/lib/utils"
 import { useSession } from "@/lib/auth-client"
 
-const publicLinks = [{ label: "Home", href: "/" }]
+const publicLinks = [
+  { label: "Home", href: "/" },
+  { label: "Browse Services", href: "/services" },
+]
 
 export function Navbar() {
   const { data: session, isPending } = useSession()
@@ -22,9 +25,16 @@ export function Navbar() {
       ? `/dashboard/${role}`
       : "/dashboard"
 
-  const navLinks = session?.user
-    ? [...publicLinks, { label: "Dashboard", href: dashboardHref }]
-    : [...publicLinks, { label: "Browse Services", href: "/services" }]
+  // Everyone browses the marketplace; customers additionally get a direct
+  // link to their requests, while vendor/admin keep their portal link.
+  const navLinks = !session?.user
+    ? publicLinks
+    : role === "customer"
+      ? [
+          ...publicLinks,
+          { label: "My Bookings", href: "/dashboard/customer/bookings" },
+        ]
+      : [...publicLinks, { label: "Dashboard", href: dashboardHref }]
 
   return (
     <header className="sticky top-0 z-50 border-b border-white/10 bg-[#1f1409fb] py-6">
