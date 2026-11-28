@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import Image from "next/image"
 import Link from "next/link"
 import type { LucideIcon } from "lucide-react"
 import {
@@ -16,15 +17,19 @@ import {
   Trash2,
   UtensilsCrossed,
 } from "lucide-react"
-import type { ServiceCategory, ServiceListItem } from "@/app/types/services"
+import type {
+  ServiceCategory,
+  ServiceListItem,
+  ServiceStatus,
+} from "@/app/types/services"
 import { deleteservice, toggleservice } from "@/lib/actions/services"
 import { cn } from "@/lib/utils"
 
 type CategoryTile = { icon: LucideIcon; tileClassName: string }
 
 /**
- * Services have no photo field yet, so the thumbnail is derived from the
- * category: a tinted tile with the matching icon.
+ * Fallback thumbnail for listings without an uploaded photo: a tinted tile
+ * with the icon matching the service category.
  */
 const categoryTiles: Record<ServiceCategory, CategoryTile> = {
   "Photography & Videography": {
@@ -55,9 +60,16 @@ const categoryTiles: Record<ServiceCategory, CategoryTile> = {
   Other: { icon: Sparkles, tileClassName: "from-[#3f3a36] to-[#806f65]" },
 }
 
-// ServiceStatus only has "pending" today; widen this alongside admin review.
-const statusLabels: Record<string, string> = {
+const statusStyles: Record<ServiceStatus, string> = {
+  pending: "bg-[#fdf6e3] text-[#8a6a1f] ring-[#e9c46a]/40",
+  approved: "bg-[#e6f4ec] text-[#2f7d52] ring-[#3f8f5f]/30",
+  rejected: "bg-[#fdecec] text-[#b12c2c] ring-[#b12c2c]/25",
+}
+
+const statusLabels: Record<ServiceStatus, string> = {
   pending: "Pending",
+  approved: "Approved",
+  rejected: "Rejected",
 }
 
 type ServiceCardProps = {
@@ -116,15 +128,27 @@ export default function ServiceCard({
     <article className="rounded-2xl border border-white/10 bg-white/[0.04] p-4 transition-colors hover:border-white/20">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
         {/* Thumbnail */}
-        <div
-          aria-hidden="true"
-          className={cn(
-            "flex size-20 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ring-1 ring-white/10 sm:size-24",
-            tile.tileClassName
-          )}
-        >
-          <TileIcon className="size-7 text-white/90" />
-        </div>
+        {service.imageUrl ? (
+          <span className="relative size-20 shrink-0 overflow-hidden rounded-xl bg-[#2b1414] ring-1 ring-white/10 sm:size-24">
+            <Image
+              src={service.imageUrl}
+              alt={service.serviceName}
+              fill
+              unoptimized
+              className="object-cover"
+            />
+          </span>
+        ) : (
+          <div
+            aria-hidden="true"
+            className={cn(
+              "flex size-20 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ring-1 ring-white/10 sm:size-24",
+              tile.tileClassName
+            )}
+          >
+            <TileIcon className="size-7 text-white/90" />
+          </div>
+        )}
 
         {/* Details */}
         <div className="min-w-0 flex-1">
@@ -133,8 +157,13 @@ export default function ServiceCard({
               {service.serviceName}
             </h2>
 
-            <span className="rounded-full bg-[#e9c46a]/15 px-2.5 py-0.5 text-[11px] font-semibold text-[#e9c46a] ring-1 ring-[#e9c46a]/30">
-              {statusLabels[service.status] ?? service.status}
+            <span
+              className={cn(
+                "rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1",
+                statusStyles[service.status]
+              )}
+            >
+              {statusLabels[service.status]}
             </span>
           </div>
 
@@ -164,7 +193,7 @@ export default function ServiceCard({
             disabled={busy}
             onClick={handleToggle}
             className={cn(
-              "inline-flex h-9 items-center gap-2.5 rounded-lg border border-white/10 bg-white/[0.04] pr-2.5 pl-3 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60",
+              "inline-flex h-9 items-center gap-2.5 rounded-lg border border-white/15 bg-white/5 pr-2.5 pl-3 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60",
               service.isActive
                 ? "text-[#f7f0e8]"
                 : "text-[#9c8a80] hover:text-[#f7f0e8]"
@@ -175,7 +204,7 @@ export default function ServiceCard({
               aria-hidden="true"
               className={cn(
                 "relative h-5 w-9 rounded-full transition-colors",
-                service.isActive ? "bg-[#8e2333]" : "bg-white/15"
+                service.isActive ? "bg-[#8e2333]" : "bg-[#d9d0c9]"
               )}
             >
               <span
@@ -212,7 +241,7 @@ export default function ServiceCard({
       {error && (
         <p
           role="alert"
-          className="mt-3 rounded-lg border border-red-500/20 bg-red-500/10 px-3 py-2 text-sm text-red-400"
+          className="mt-3 rounded-lg border border-[#e8c9ce] bg-[#fdecec] px-3 py-2 text-sm text-[#b12c2c]"
         >
           {error}
         </p>

@@ -3,19 +3,23 @@
 import { useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { authClient, useSession } from "@/lib/auth-client"
+import { getAppRole } from "@/lib/roles"
 import { ChevronDown, LayoutDashboard, Settings, LogOut } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 export function UserAvatar() {
   const { data: session } = useSession()
   const [isOpen, setIsOpen] = useState(false)
+  const pathname = usePathname()
+  const isAdminPanel = pathname.startsWith("/dashboard/admin")
   const router = useRouter()
 
   const user = session?.user
 
   if (!user) return null
+  const role = getAppRole(user)
 
   async function handleLogout() {
     await authClient.signOut()
@@ -34,14 +38,12 @@ export function UserAvatar() {
   // "/dashboard" resolves to the user's own portal server-side.
   const dashboardLink = "/dashboard"
 
-  // Portal roles get their own profile screen; admins have no profile page
-  // yet (their sidebar has no entry for one either), so the menu item is
-  // hidden rather than linking somewhere misleading.
   const profileLink =
-    user.role === "vendor"
+    role === "vendor"
       ? "/dashboard/vendor/profile"
-      : "/dashboard/customer/profile"
-  const showProfileLink = user.role !== "admin"
+      : role === "admin"
+        ? "/dashboard/admin/profile"
+        : "/dashboard/customer/profile"
 
   return (
     <div className="relative">
@@ -72,9 +74,7 @@ export function UserAvatar() {
             {user.name || "User"}
           </p>
 
-          <p className="text-[10px] text-[#c2b4ab] capitalize">
-            {user.role || "Customer"}
-          </p>
+          <p className="text-[10px] text-[#c2b4ab] capitalize">{role}</p>
         </div>
 
         <ChevronDown
@@ -95,45 +95,87 @@ export function UserAvatar() {
             onClick={() => setIsOpen(false)}
           />
 
-          <div className="absolute top-full right-0 z-50 mt-3 w-64 overflow-hidden rounded-xl border border-[#e9e3dd] bg-white shadow-xl">
+          <div
+            className={cn(
+              "absolute top-full right-0 z-50 mt-3 w-64 overflow-hidden rounded-xl border shadow-xl",
+              isAdminPanel
+                ? "border-white/10 bg-[#241413]"
+                : "border-[#e9e3dd] bg-white"
+            )}
+          >
             {/* User Information */}
-            <div className="border-b border-[#eee9e4] px-4 py-4">
-              <p className="truncate text-sm font-semibold text-[#2b1414]">
+            <div
+              className={cn(
+                "border-b px-4 py-4",
+                isAdminPanel ? "border-white/10" : "border-[#eee9e4]"
+              )}
+            >
+              <p
+                className={cn(
+                  "truncate text-sm font-semibold",
+                  isAdminPanel ? "text-[#f7f0e8]" : "text-[#2b1414]"
+                )}
+              >
                 {user.name || "User"}
               </p>
 
-              <p className="mt-1 truncate text-xs text-[#8a817b]">
+              <p
+                className={cn(
+                  "mt-1 truncate text-xs",
+                  isAdminPanel ? "text-[#9c8a80]" : "text-[#8a817b]"
+                )}
+              >
                 {user.email}
               </p>
 
               <div className="mt-3">
-                <span className="rounded-full bg-[#f8e9eb] px-3 py-1 text-[11px] font-semibold text-[#8e2333] capitalize">
-                  {user.role || "Customer"}
+                <span
+                  className={cn(
+                    "rounded-full px-3 py-1 text-[11px] font-semibold capitalize",
+                    isAdminPanel
+                      ? "bg-[#b12c2c]/25 text-[#f0bcbc]"
+                      : "bg-[#f8e9eb] text-[#8e2333]"
+                  )}
+                >
+                  {role}
                 </span>
               </div>
             </div>
 
             {/* Menu Items */}
-            <div className="border-b border-[#eee9e4] p-2">
+            <div
+              className={cn(
+                "border-b p-2",
+                isAdminPanel ? "border-white/10" : "border-[#eee9e4]"
+              )}
+            >
               <Link
                 href={dashboardLink}
                 onClick={() => setIsOpen(false)}
-                className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-[#39302d] transition hover:bg-[#f7f4f2]"
+                className={cn(
+                  "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition",
+                  isAdminPanel
+                    ? "text-[#e5d9cf] hover:bg-white/10"
+                    : "text-[#39302d] hover:bg-[#f7f4f2]"
+                )}
               >
                 <LayoutDashboard className="size-4 text-[#8e2333]" />
                 Dashboard
               </Link>
 
-              {showProfileLink && (
-                <Link
-                  href={profileLink}
-                  onClick={() => setIsOpen(false)}
-                  className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-[#39302d] transition hover:bg-[#f7f4f2]"
-                >
-                  <Settings className="size-4 text-[#8e2333]" />
-                  Profile Settings
-                </Link>
-              )}
+              <Link
+                href={profileLink}
+                onClick={() => setIsOpen(false)}
+                className={cn(
+                  "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition",
+                  isAdminPanel
+                    ? "text-[#e5d9cf] hover:bg-white/10"
+                    : "text-[#39302d] hover:bg-[#f7f4f2]"
+                )}
+              >
+                <Settings className="size-4 text-[#8e2333]" />
+                Profile Settings
+              </Link>
             </div>
 
             {/* Logout */}
@@ -141,7 +183,12 @@ export function UserAvatar() {
               <button
                 type="button"
                 onClick={handleLogout}
-                className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-[#a43b43] transition hover:bg-[#f8e9eb]"
+                className={cn(
+                  "flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition",
+                  isAdminPanel
+                    ? "text-[#f0bcbc] hover:bg-[#b12c2c]/15"
+                    : "text-[#a43b43] hover:bg-[#f8e9eb]"
+                )}
               >
                 <LogOut className="size-4" />
                 Logout

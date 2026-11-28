@@ -9,6 +9,8 @@ import {
   requireVendorApi,
   validateServicePayload,
 } from "@/lib/services-api"
+import { FREE_ACTIVE_SERVICE_LIMIT } from "@/app/types/subscription"
+import { countActiveVendorServices, getVendorPlan } from "@/lib/subscriptions"
 
 /**
  * /api/services/[id] — read, edit, toggle, or delete one of the caller's own
@@ -146,6 +148,26 @@ export async function PATCH(
   const { isActive } = parsed.value as { isActive?: unknown }
   if (typeof isActive !== "boolean") {
     return apiError(400, "isActive must be a boolean.")
+  }
+
+  // Reactivating a paused listing counts against the Free plan cap, so the
+  // same limit enforced on creation applies here.
+  if (isActive) {
+    const [plan, activeServices] = await Promise.all([
+      getVendorPlan(auth.vendorId),
+      countActiveVendorServices(auth.vendorId),
+    ])
+
+    if (plan === "free" && activeServices >= FREE_ACTIVE_SERVICE_LIMIT) {
+      return Response.json(
+        {
+          success: false,
+          code: "SUBSCRIPTION_REQUIRED",
+          message: `Your Free plan includes ${FREE_ACTIVE_SERVICE_LIMIT} active services. Pause another service or upgrade to Premium to activate this one.`,
+        },
+        { status: 403 }
+      )
+    }
   }
 
   const call = await callServicesBackend(auth.path, {

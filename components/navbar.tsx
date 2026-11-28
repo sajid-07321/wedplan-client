@@ -7,6 +7,7 @@ import { LogoMark } from "@/components/logo-mark"
 import { UserAvatar } from "@/components/user-avatar"
 import { cn } from "@/lib/utils"
 import { useSession } from "@/lib/auth-client"
+import { getAppRole } from "@/lib/roles"
 
 const publicLinks = [
   { label: "Home", href: "/" },
@@ -19,7 +20,7 @@ export function Navbar() {
 
   // Go straight to the visitor's own portal — one round trip instead of
   // hitting /dashboard and bouncing through a redirect.
-  const role = session?.user.role
+  const role = getAppRole(session?.user)
   const dashboardHref =
     role === "customer" || role === "vendor" || role === "admin"
       ? `/dashboard/${role}`
@@ -29,12 +30,14 @@ export function Navbar() {
   // link to their requests, while vendor/admin keep their portal link.
   const navLinks = !session?.user
     ? publicLinks
-    : role === "customer"
-      ? [
-          ...publicLinks,
-          { label: "My Bookings", href: "/dashboard/customer/bookings" },
-        ]
-      : [...publicLinks, { label: "Dashboard", href: dashboardHref }]
+    : role === "admin"
+      ? [...publicLinks, { label: "Admin Panel", href: dashboardHref }]
+      : role === "customer"
+        ? [
+            ...publicLinks,
+            { label: "My Bookings", href: "/dashboard/customer/bookings" },
+          ]
+        : [...publicLinks, { label: "Dashboard", href: dashboardHref }]
 
   return (
     <header className="sticky top-0 z-50 border-b border-white/10 bg-[#1f1409fb] py-6">

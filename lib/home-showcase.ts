@@ -81,7 +81,12 @@ export async function getFeaturedServices(): Promise<FeaturedService[]> {
   try {
     const docs = await mongoDb
       .collection("services")
-      .find({ featuredPartner: true, imageUrl: { $type: "string" } })
+      .find({
+        featuredPartner: true,
+        imageUrl: { $type: "string" },
+        isActive: { $ne: false },
+        status: { $nin: ["pending", "rejected"] },
+      })
       .sort({ _id: 1 })
       .limit(FEATURED_LIMIT)
       .toArray()

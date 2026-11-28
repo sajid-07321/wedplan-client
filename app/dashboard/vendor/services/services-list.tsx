@@ -71,13 +71,13 @@ export default function ServicesList() {
             className="rounded-2xl border border-white/10 bg-white/[0.04] p-4"
           >
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-              <Skeleton className="size-20 shrink-0 rounded-xl sm:size-24" />
+              <Skeleton className="size-20 shrink-0 rounded-xl bg-[#f2ece7] sm:size-24" />
               <div className="min-w-0 flex-1 space-y-2.5">
-                <Skeleton className="h-5 w-56 max-w-full rounded-lg" />
-                <Skeleton className="h-4 w-44 max-w-full rounded-lg" />
-                <Skeleton className="h-4 w-32 max-w-full rounded-lg" />
+                <Skeleton className="h-5 w-56 max-w-full rounded-lg bg-[#f2ece7]" />
+                <Skeleton className="h-4 w-44 max-w-full rounded-lg bg-[#f2ece7]" />
+                <Skeleton className="h-4 w-32 max-w-full rounded-lg bg-[#f2ece7]" />
               </div>
-              <Skeleton className="h-9 w-48 rounded-lg" />
+              <Skeleton className="h-9 w-48 rounded-lg bg-[#f2ece7]" />
             </div>
           </div>
         ))}
@@ -90,14 +90,14 @@ export default function ServicesList() {
     return (
       <div
         role="alert"
-        className="rounded-2xl border border-red-500/20 bg-red-500/10 p-6 text-center"
+        className="rounded-2xl border border-[#e8c9ce] bg-[#fdecec] p-6 text-center"
       >
-        <CircleAlert className="mx-auto size-6 text-red-400" />
-        <p className="mt-3 text-sm text-red-400">{loadError}</p>
+        <CircleAlert className="mx-auto size-6 text-[#b12c2c]" />
+        <p className="mt-3 text-sm text-[#b12c2c]">{loadError}</p>
         <button
           type="button"
           onClick={retry}
-          className="mt-4 inline-flex h-9 items-center justify-center rounded-lg border border-white/15 bg-white/5 px-4 text-sm font-medium text-[#f7f0e8] transition-colors hover:bg-white/10"
+          className="mt-4 inline-flex h-9 items-center justify-center rounded-lg border border-[#dfd4cc] bg-white px-4 text-sm font-medium text-[#2b1414] transition-colors hover:bg-[#faf6f2]"
         >
           Try again
         </button>
@@ -111,13 +111,13 @@ export default function ServicesList() {
       {loadError && (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e8c9ce] bg-[#fdecec] px-4 py-3"
         >
-          <p className="text-sm text-red-400">{loadError}</p>
+          <p className="text-sm text-[#b12c2c]">{loadError}</p>
           <button
             type="button"
             onClick={retry}
-            className="text-sm font-medium text-[#f7f0e8] underline underline-offset-2"
+            className="text-sm font-medium text-[#8e2333] underline underline-offset-2"
           >
             Retry
           </button>

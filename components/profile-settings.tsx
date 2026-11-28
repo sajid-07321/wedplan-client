@@ -10,17 +10,58 @@ import { updateprofile, uploadprofilephoto } from "@/lib/actions/profile"
 import { useSession } from "@/lib/auth-client"
 import { cn } from "@/lib/utils"
 
+type ProfileTone = "light" | "dark"
+
 type ProfileSettingsProps = {
-  role: "customer" | "vendor"
+  role: "customer" | "vendor" | "admin"
   /** The signed-in user's current values, rendered on first paint. */
   initial: ProfileFormValues
   initialImage: string | null
+  /** Match the profile form to its dashboard surface. */
+  tone?: ProfileTone
 }
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
+const tones = {
+  light: {
+    headerBorder: "border-[#ece5df]",
+    heading: "text-[#2b1414]",
+    subtext: "text-[#6b625d]",
+    roleBadge: "bg-[#f8eaec] text-[#a4616b] ring-[#e8c9ce]",
+    error: "border-[#e8c9ce] bg-[#fdecec] text-[#b12c2c]",
+    success: "border-[#b9dcc8] bg-[#e6f4ec] text-[#2f7d52]",
+    card: "border-[#ece5df] bg-white shadow-[0_1px_2px_rgba(43,20,20,0.04)]",
+    sectionTitle: "text-[#2b1414]",
+    sectionText: "text-[#6b625d]",
+    avatar: "bg-[#f8eaec] text-[#8e2333] ring-[#ece5df]",
+    uploadButton: "border-[#dfd4cc] bg-white text-[#2b1414] hover:bg-[#faf6f2]",
+    input:
+      "border-[#dfd4cc] bg-white text-[#2b1414] placeholder:text-[#a79b93] focus:border-[#8e2333]/50 focus:ring-[#8e2333]/15",
+    label: "text-[#2b1414]",
+    note: "text-[#8a7f79]",
+  },
+  dark: {
+    headerBorder: "border-white/10",
+    heading: "text-[#f7f0e8]",
+    subtext: "text-[#9c8a80]",
+    roleBadge: "bg-[#b12c2c]/25 text-[#f0bcbc] ring-[#b12c2c]/40",
+    error: "border-red-500/20 bg-red-500/10 text-red-400",
+    success: "border-green-500/20 bg-green-500/10 text-green-400",
+    card: "border-white/10 bg-white/[0.04]",
+    sectionTitle: "text-[#f7f0e8]",
+    sectionText: "text-[#9c8a80]",
+    avatar: "bg-[#8e2333]/30 text-[#f0bcbc] ring-white/10",
+    uploadButton: "border-white/15 bg-white/5 text-[#f7f0e8] hover:bg-white/10",
+    input:
+      "border-white/10 bg-white/[0.04] text-[#f7f0e8] placeholder:text-[#806f65] focus:border-[#e9c46a]/50 focus:ring-[#e9c46a]/20",
+    label: "text-[#e5d9cf]",
+    note: "text-[#9c8a80]",
+  },
+} as const
+
 /**
- * The Profile Settings screen, shared by the customer and vendor portals.
+ * The Profile Settings screen shared by the customer, vendor, and admin portals.
  * The photo is saved as soon as it is picked; name and email are saved with
  * the form.
  */
@@ -28,6 +69,7 @@ export default function ProfileSettings({
   role,
   initial,
   initialImage,
+  tone = "dark",
 }: ProfileSettingsProps) {
   const router = useRouter()
   // The navbar avatar reads this session store, which is only refreshed when
@@ -46,6 +88,7 @@ export default function ProfileSettings({
   // could otherwise slip through and submit twice.
   const inFlight = useRef(false)
 
+  const c = tones[tone]
   const trimmedName = name.trim()
   const trimmedEmail = email.trim().toLowerCase()
   const isDirty = trimmedName !== initial.name || trimmedEmail !== initial.email
@@ -133,25 +176,37 @@ export default function ProfileSettings({
     }
   }
 
-  const inputClass =
-    "mt-2 h-11 w-full rounded-lg border border-white/10 bg-white/[0.04] px-4 text-sm text-[#f7f0e8] outline-none transition-colors placeholder:text-[#806f65] focus:border-[#e9c46a]/50 focus:ring-1 focus:ring-[#e9c46a]/20"
+  const inputClass = cn(
+    "mt-2 h-11 w-full rounded-lg border px-4 text-sm transition-colors outline-none",
+    c.input
+  )
 
-  const labelClass = "text-sm font-medium text-[#e5d9cf]"
+  const labelClass = cn("text-sm font-medium", c.label)
 
   return (
     <div className="space-y-6">
       {/* Page heading */}
-      <header className="border-b border-white/10 pb-6">
-        <h1 className="font-serif text-3xl font-semibold text-[#f7f0e8] sm:text-4xl">
+      <header className={cn("border-b pb-6", c.headerBorder)}>
+        <h1
+          className={cn(
+            "font-serif text-3xl font-semibold sm:text-4xl",
+            c.heading
+          )}
+        >
           Profile Settings
         </h1>
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#9c8a80]">
+        <p className={cn("mt-2 max-w-2xl text-sm leading-relaxed", c.subtext)}>
           Update your personal details and avatar. Role and subscription status
           are managed securely by the platform.
         </p>
 
         {/* Role and plan belong to the platform, so they are display-only. */}
-        <span className="mt-4 inline-flex items-center rounded-full bg-[#b12c2c]/25 px-3 py-1 text-xs font-semibold text-[#f0bcbc] capitalize ring-1 ring-[#b12c2c]/40">
+        <span
+          className={cn(
+            "mt-4 inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold capitalize ring-1",
+            c.roleBadge
+          )}
+        >
           {role}
         </span>
       </header>
@@ -160,7 +215,7 @@ export default function ProfileSettings({
       {error && (
         <p
           role="alert"
-          className="rounded-lg border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-400"
+          className={cn("rounded-lg border p-3 text-sm", c.error)}
         >
           {error}
         </p>
@@ -169,16 +224,21 @@ export default function ProfileSettings({
       {success && (
         <p
           role="status"
-          className="rounded-lg border border-green-500/20 bg-green-500/10 p-3 text-sm text-green-400"
+          className={cn("rounded-lg border p-3 text-sm", c.success)}
         >
           {success}
         </p>
       )}
 
       {/* Profile photo */}
-      <section className="rounded-2xl border border-white/10 bg-white/[0.04] p-5 sm:p-6">
+      <section className={cn("rounded-2xl border p-5 sm:p-6", c.card)}>
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-          <span className="relative flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#8e2333]/30 text-lg font-semibold text-[#f0bcbc] ring-1 ring-white/10">
+          <span
+            className={cn(
+              "relative flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-full text-lg font-semibold ring-1",
+              c.avatar
+            )}
+          >
             {image ? (
               <Image
                 src={image}
@@ -193,13 +253,16 @@ export default function ProfileSettings({
           </span>
 
           <div className="min-w-0 flex-1">
-            <h2 className="font-serif text-xl font-semibold text-[#f7f0e8]">
+            <h2
+              className={cn("font-serif text-xl font-semibold", c.sectionTitle)}
+            >
               Profile Photo
             </h2>
 
             <label
               className={cn(
-                "mt-3 inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-white/15 bg-white/5 px-4 text-sm font-medium text-[#f7f0e8] transition-colors hover:bg-white/10",
+                "mt-3 inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border px-4 text-sm font-medium transition-colors",
+                c.uploadButton,
                 isUploading && "cursor-wait opacity-60"
               )}
             >
@@ -214,8 +277,9 @@ export default function ProfileSettings({
               />
             </label>
 
-            <p className="mt-2 text-xs text-[#9c8a80]">
-              Uploaded securely via imgBB (PNG, JPG, WebP up to 5MB).
+            <p className={cn("mt-2 text-xs", c.note)}>
+              PNG, JPG, or WebP up to 5MB. Your photo is stored securely and
+              shown next to your name.
             </p>
           </div>
         </div>
@@ -224,13 +288,15 @@ export default function ProfileSettings({
       {/* Personal details */}
       <form
         onSubmit={handleSubmit}
-        className="rounded-2xl border border-white/10 bg-white/[0.04] p-5 sm:p-6"
+        className={cn("rounded-2xl border p-5 sm:p-6", c.card)}
       >
         <div className="mb-5">
-          <h2 className="font-serif text-xl font-semibold text-[#f7f0e8]">
+          <h2
+            className={cn("font-serif text-xl font-semibold", c.sectionTitle)}
+          >
             Personal Details
           </h2>
-          <p className="mt-1 text-sm text-[#9c8a80]">
+          <p className={cn("mt-1 text-sm", c.sectionText)}>
             Your name and email are used for booking confirmations and account
             notifications.
           </p>

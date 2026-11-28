@@ -41,10 +41,15 @@ const SORT_OPTIONS = [
 type SortValue = (typeof SORT_OPTIONS)[number]["value"]
 
 const fieldClass =
-  "h-11 w-full rounded-lg border border-[#5a4638] bg-[#382920] px-4 text-sm text-[#f5e8dc] outline-none placeholder:text-[#a99586] transition-colors focus:border-[#a65b62] focus:ring-2 focus:ring-[#8e2333]/30";
+  "h-11 w-full rounded-lg border border-[#5a4638] bg-[#382920] px-4 text-sm text-[#f5e8dc] outline-none placeholder:text-[#a99586] transition-colors focus:border-[#a65b62] focus:ring-2 focus:ring-[#8e2333]/30"
 
 const selectClass =
-  "h-11 w-full rounded-lg border-[#e4e2df] bg-[#fcfbfa] text-sm text-[#2b1414] hover:border-[#d5d1cd] focus-visible:border-[#8e2333] focus-visible:ring-[#8e2333]/15 focus-visible:ring-3 lg:w-52"
+  "h-11 w-full rounded-lg border-[#5a4638] bg-[#382920] text-sm text-[#f5e8dc] hover:border-[#a65b62] focus-visible:border-[#a65b62] focus-visible:ring-[#8e2333]/30 focus-visible:ring-3 lg:w-52 [&_svg]:text-[#b9a79a]"
+
+const selectContentClass =
+  "border border-[#514034] bg-[#382920] text-[#f5e8dc] shadow-lg ring-[#514034]"
+
+const selectItemClass = "text-[#f5e8dc] focus:bg-[#8e2333] focus:text-white"
 
 const IMAGE_SIZES = "(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
 
@@ -231,10 +236,16 @@ export function ServicesBrowser({ services }: ServicesBrowserProps) {
               >
                 <SelectValue placeholder="All Categories" />
               </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL_CATEGORIES}>All Categories</SelectItem>
+              <SelectContent className={selectContentClass}>
+                <SelectItem value={ALL_CATEGORIES} className={selectItemClass}>
+                  All Categories
+                </SelectItem>
                 {categories.map((item) => (
-                  <SelectItem key={item} value={item}>
+                  <SelectItem
+                    key={item}
+                    value={item}
+                    className={selectItemClass}
+                  >
                     {item}
                   </SelectItem>
                 ))}
@@ -243,7 +254,7 @@ export function ServicesBrowser({ services }: ServicesBrowserProps) {
 
             {/* Location */}
             <div className="relative min-w-0 flex-1">
-              <MapPin className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-[#a9a09a]" />
+              <MapPin className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-[#d3d1ce]" />
               <input
                 type="text"
                 value={location}
@@ -265,9 +276,13 @@ export function ServicesBrowser({ services }: ServicesBrowserProps) {
               <SelectTrigger aria-label="Sort services" className={selectClass}>
                 <SelectValue placeholder="Featured & Newest" />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className={selectContentClass}>
                 {SORT_OPTIONS.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
+                  <SelectItem
+                    key={option.value}
+                    value={option.value}
+                    className={selectItemClass}
+                  >
                     {option.label}
                   </SelectItem>
                 ))}
@@ -287,7 +302,7 @@ export function ServicesBrowser({ services }: ServicesBrowserProps) {
               type="button"
               onClick={resetFilters}
               aria-label="Reset all filters"
-              className="h-11 shrink-0 rounded-lg border border-[#e4e2df] bg-white px-4 text-[#6b625d] transition-colors hover:bg-[#f7f4f2] hover:text-[#2b1414]"
+              className="h-11 shrink-0 rounded-lg border border-[#5a4638] bg-[#382920] px-4 text-[#f5e8dc] transition-colors hover:border-[#a65b62] hover:bg-[#4a362d]"
             >
               <X className="size-4" />
             </button>
@@ -323,7 +338,7 @@ export function ServicesBrowser({ services }: ServicesBrowserProps) {
             {visible.map((service) => (
               <article
                 key={service.id}
-                className="group flex flex-col overflow-hidden rounded-2xl border border-[#eae4de] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.05)] transition-shadow hover:shadow-[0_12px_28px_-18px_rgba(43,20,20,0.4)]"
+                className="group flex flex-col overflow-hidden rounded-2xl border border-[#e8e5e1] bg-[#333232] shadow-[0_1px_2px_rgba(0,0,0,0.2)] transition-shadow hover:shadow-[0_12px_28px_-18px_rgba(0,0,0,0.65)]"
               >
                 <div className="relative aspect-16/10 overflow-hidden">
                   <Image
@@ -341,7 +356,7 @@ export function ServicesBrowser({ services }: ServicesBrowserProps) {
                   </span>
 
                   <div className="absolute right-3 bottom-3 left-3 flex flex-wrap items-center gap-2">
-                    <span className="rounded-full bg-black/45 px-3 py-1 text-[11px] font-medium text-white backdrop-blur-sm">
+                    <span className="rounded-full bg-gray-500/45 px-3 py-1 text-[11px] font-medium text-white backdrop-blur-sm">
                       {service.category}
                     </span>
 
@@ -355,31 +370,31 @@ export function ServicesBrowser({ services }: ServicesBrowserProps) {
                 </div>
 
                 <div className="flex flex-1 flex-col p-5">
-                  <h2 className="font-serif text-lg leading-snug font-semibold text-[#2b1414]">
+                  <h2 className="font-serif text-lg leading-snug font-semibold text-[#d5d5db]">
                     {service.title}
                   </h2>
 
-                  <p className="mt-2 flex items-center gap-1.5 text-xs text-[#8a7f79]">
+                  <p className="mt-2 flex items-center gap-1.5 text-xs text-[#c5bfbc]">
                     <MapPin className="size-3.5 shrink-0" />
                     {service.location}
                   </p>
 
-                  <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-[#6b625d]">
+                  <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-[#bbb9b8]">
                     {service.description}
                   </p>
 
-                  <div className="mt-4 flex items-center gap-3 border-t border-[#efe9e4] pt-4">
+                  <div className="mt-4 mb-4 flex items-center gap-3 border-t border-[#efe9e4] pt-4">
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#f8eaec] text-xs font-semibold text-[#8e2333]">
                       {vendorInitials(service.vendorName)}
                     </span>
 
                     <span className="min-w-0">
-                      <span className="block truncate text-sm font-semibold text-[#2b1414]">
+                      <span className="block truncate text-sm font-semibold text-[#cacaca]">
                         {service.vendorName}
                       </span>
 
-                      <span className="mt-0.5 flex items-center gap-1 text-[11px] text-[#8a7f79]">
-                        <BadgeCheck className="size-3.5 text-[#8e2333]" />
+                      <span className="mt-0.5 flex items-center gap-1 text-[11px] text-[#bdb5b1]">
+                        <BadgeCheck className="size-3.5 text-[#9e5ff0]" />
                         {service.vendorType}
                       </span>
                     </span>
@@ -387,7 +402,7 @@ export function ServicesBrowser({ services }: ServicesBrowserProps) {
 
                   <Link
                     href={`/services/${service.id}`}
-                    className="mt-4 inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#8e2333] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#6d1a28]"
+                    className="mt-auto inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#8e2333] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#6d1a28]"
                   >
                     View Details
                     <ArrowRight className="size-4" />

@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation"
-import { requireSession, normalizeRole, type Role } from "@/lib/session"
+import { requireSession, getAppRole, type Role } from "@/lib/session"
 
 const knownRoles: Role[] = ["customer", "vendor", "admin"]
 
@@ -13,7 +13,7 @@ export default async function DashboardSectionPage({
   const session = await requireSession()
   const { slug } = await params
   const [roleParam, ...rest] = slug
-  const role = normalizeRole(session.user.role)
+  const role = getAppRole(session.user)
 
   if (
     !roleParam ||

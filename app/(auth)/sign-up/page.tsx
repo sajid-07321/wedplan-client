@@ -105,9 +105,11 @@ export default function SignUpPage() {
   const [password, setPassword] = useState("")
   const [showPassword, setShowPassword] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
+  const [googleLoading, setGoogleLoading] = useState(false)
   const [errorMessage, setErrorMessage] = useState("")
 
   const previewUrlRef = useRef<string | null>(null)
+  const signUpFormRef = useRef<HTMLFormElement>(null)
 
   // Page title
   useEffect(() => {
@@ -165,7 +167,7 @@ export default function SignUpPage() {
         name,
         email,
         password,
-        role,
+        accountType: role,
         ...(businessName ? { businessName } : {}),
         callbackURL: "/dashboard?welcome=1",
       })
@@ -185,13 +187,45 @@ export default function SignUpPage() {
   }
 
   async function handleGoogleSignUp() {
-    const { error } = await authClient.signIn.social({
-      provider: "google",
-      callbackURL: "/dashboard?welcome=1",
-    })
+    setErrorMessage("")
 
-    if (error) {
-      setErrorMessage(error.message || "Google sign up failed.")
+    const formData = signUpFormRef.current
+      ? new FormData(signUpFormRef.current)
+      : null
+    const businessName = formData?.get("businessName")
+
+    if (
+      role === "vendor" &&
+      (typeof businessName !== "string" || !businessName.trim())
+    ) {
+      setErrorMessage(
+        "Enter your business or studio name to continue as a vendor."
+      )
+      return
+    }
+
+    setGoogleLoading(true)
+
+    try {
+      const { error } = await authClient.signIn.social({
+        provider: "google",
+        callbackURL: "/dashboard",
+        newUserCallbackURL: "/dashboard?welcome=1",
+        additionalData: {
+          accountType: role,
+          ...(typeof businessName === "string" && businessName.trim()
+            ? { businessName: businessName.trim() }
+            : {}),
+        },
+      })
+
+      if (error) {
+        setErrorMessage(error.message || "Google sign up failed.")
+      }
+    } catch {
+      setErrorMessage("Unable to start Google sign up. Please try again.")
+    } finally {
+      setGoogleLoading(false)
     }
   }
 
@@ -243,7 +277,11 @@ export default function SignUpPage() {
             </div>
 
             {/* Signup Form */}
-            <form className="space-y-5 px-8 pb-7" onSubmit={handleSignUp}>
+            <form
+              ref={signUpFormRef}
+              className="space-y-5 px-8 pb-7"
+              onSubmit={handleSignUp}
+            >
               {/* Account Role */}
               <div className="space-y-2.5">
                 <Label className="text-[#2b1414]">Account Role</Label>
@@ -516,7 +554,7 @@ export default function SignUpPage() {
               {/* Signup Button */}
               <Button
                 type="submit"
-                disabled={isLoading}
+                disabled={isLoading || googleLoading}
                 className="h-11 w-full gap-2 rounded-lg bg-[#7c1d2e] text-sm font-semibold text-white shadow-[0_8px_20px_-8px_rgba(124,29,46,0.6)] transition-all hover:bg-[#6b1826] hover:shadow-[0_10px_24px_-8px_rgba(124,29,46,0.75)]"
               >
                 {isLoading ? "Creating Account..." : "Create Account"}
@@ -541,10 +579,13 @@ export default function SignUpPage() {
                 type="button"
                 variant="outline"
                 onClick={handleGoogleSignUp}
+                disabled={isLoading || googleLoading}
                 className="h-11 w-full gap-2.5 rounded-lg border-[#e4e2df] bg-white text-sm font-medium text-[#2b1414] hover:bg-[#f7f6f4] hover:text-[#2b1414]"
               >
                 <GoogleIcon />
-                Sign up with Google
+                {googleLoading
+                  ? "Connecting to Google..."
+                  : "Sign up with Google"}
               </Button>
             </form>
 

@@ -6,6 +6,7 @@ import type {
   ServiceListItem,
   ServiceListApiResponse,
 } from "@/app/types/services"
+import type { ImageUploadApiResponse } from "@/app/types/images"
 import { request } from "@/lib/actions/request"
 
 /**
@@ -24,6 +25,19 @@ export const addservices = (
     method: "POST",
     body: JSON.stringify(data),
   })
+
+/** Uploads a listing photo and returns the URL to store on the service. */
+export const uploadservicephoto = async (file: File): Promise<string> => {
+  const formData = new FormData()
+  formData.set("file", file)
+
+  const body = await request<ImageUploadApiResponse>("/api/uploads", {
+    method: "POST",
+    body: formData,
+  })
+
+  return body.url
+}
 
 /** The signed-in vendor's own services, newest first. */
 export const listservices = async (): Promise<ServiceListItem[]> => {

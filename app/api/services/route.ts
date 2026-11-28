@@ -9,6 +9,8 @@ import {
   requireVendorApi,
   validateServicePayload,
 } from "@/lib/services-api"
+import { FREE_ACTIVE_SERVICE_LIMIT } from "@/app/types/subscription"
+import { countActiveVendorServices, getVendorPlan } from "@/lib/subscriptions"
 
 /**
  * GET   /api/services — the caller's own services, newest first.
@@ -51,13 +53,32 @@ export async function POST(request: Request): Promise<Response> {
   const auth = await requireVendorApi()
   if (auth instanceof Response) return auth
 
-  // 2. Content type — we only accept JSON.
+  // 2. Plan limit — a Free vendor may keep three services active. The check
+  //    lives here as well as on the Add Service screen so a direct API call
+  //    cannot slip past the UI.
+  const [plan, activeServices] = await Promise.all([
+    getVendorPlan(auth.vendorId),
+    countActiveVendorServices(auth.vendorId),
+  ])
+
+  if (plan === "free" && activeServices >= FREE_ACTIVE_SERVICE_LIMIT) {
+    return Response.json(
+      {
+        success: false,
+        code: "SUBSCRIPTION_REQUIRED",
+        message: `Your Free plan includes ${FREE_ACTIVE_SERVICE_LIMIT} active services. Upgrade to Premium to publish more.`,
+      },
+      { status: 403 }
+    )
+  }
+
+  // 3. Content type — we only accept JSON.
   const contentType = request.headers.get("content-type") ?? ""
   if (!contentType.toLowerCase().includes("application/json")) {
     return apiError(415, "Content-Type must be application/json.")
   }
 
-  // 3. Parse — malformed JSON must not escape as a 500.
+  // 4. Parse — malformed JSON must not escape as a 500.
   let parsed: unknown
   try {
     parsed = await request.json()
@@ -65,13 +86,13 @@ export async function POST(request: Request): Promise<Response> {
     return apiError(400, "Request body contains invalid JSON.")
   }
 
-  // 4. Validation.
+  // 5. Validation.
   const result = validateServicePayload(parsed)
   if (!result.ok) {
     return apiError(400, result.message)
   }
 
-  // 5. Forward to Express with the shared server-side secret.
+  // 6. Forward to Express with the shared server-side secret.
   const call = await callServicesBackend("/services", {
     vendorId: auth.vendorId,
     method: "POST",
@@ -79,7 +100,7 @@ export async function POST(request: Request): Promise<Response> {
   })
   if ("failed" in call) return call.failed
 
-  // 6. Success — surface the inserted id when the backend provides one.
+  // 7. Success — surface the inserted id when the backend provides one.
   let serviceId: string | undefined
   try {
     const parsedBody = (await call.upstream.json()) as { serviceId?: unknown }

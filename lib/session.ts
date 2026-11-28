@@ -2,12 +2,9 @@ import { cache } from "react"
 import { headers } from "next/headers"
 import { redirect } from "next/navigation"
 import { auth } from "@/lib/auth"
+import { getAppRole, type Role } from "@/lib/roles"
 
-export type Role = "customer" | "vendor" | "admin"
-
-export function normalizeRole(value: unknown): Role {
-  return value === "vendor" || value === "admin" ? value : "customer"
-}
+export { getAppRole, normalizeRole, type Role } from "@/lib/roles"
 
 // cache() dedupes the lookup within a single request: the dashboard layout and
 // the page below it both need the session, so this hits the database once
@@ -30,7 +27,7 @@ export async function requireSession() {
 
 export async function requireRole(role: Role) {
   const session = await requireSession()
-  const userRole = normalizeRole(session.user.role)
+  const userRole = getAppRole(session.user)
 
   if (userRole !== role) {
     redirect(`/dashboard/${userRole}`)

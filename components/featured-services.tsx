@@ -63,7 +63,7 @@ export async function FeaturedServices() {
           {services.map((service) => (
             <article
               key={service.id}
-              className="group flex flex-col overflow-hidden rounded-2xl border border-[#e8e5e1] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.2)]"
+              className="group flex flex-col overflow-hidden rounded-2xl border border-[#e8e5e1] shadow-[0_1px_2px_rgba(0,0,0,0.2)]"
             >
               <div className="relative aspect-16/10 overflow-hidden">
                 <Image
@@ -82,7 +82,7 @@ export async function FeaturedServices() {
 
                 {/* Category + partner chips */}
                 <div className="absolute right-3 bottom-3 left-3 flex flex-wrap items-center gap-2">
-                  <span className="rounded-full bg-black/45 px-3 py-1 text-[11px] font-medium text-white backdrop-blur-sm">
+                  <span className="rounded-full bg-gray-500/45 px-3 py-1 text-[11px] font-medium text-white backdrop-blur-sm">
                     {service.category}
                   </span>
 
@@ -96,16 +96,16 @@ export async function FeaturedServices() {
               </div>
 
               <div className="flex flex-1 flex-col p-5">
-                <h3 className="font-serif text-lg leading-snug font-semibold text-[#2b1414]">
+                <h3 className="font-serif text-lg leading-snug font-semibold text-[#d5d5db]">
                   {service.title}
                 </h3>
 
-                <p className="mt-2 flex items-center gap-1.5 text-xs text-[#8a7f79]">
+                <p className="mt-2 flex items-center gap-1.5 text-xs text-[#c5bfbc]">
                   <MapPin className="size-3.5 shrink-0" />
                   {service.location}
                 </p>
 
-                <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-[#6b625d]">
+                <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-[#bbb9b8]">
                   {service.description}
                 </p>
 
@@ -115,12 +115,12 @@ export async function FeaturedServices() {
                   </span>
 
                   <span className="min-w-0">
-                    <span className="block truncate text-sm font-semibold text-[#2b1414]">
+                    <span className="block truncate text-sm font-semibold text-[#cacaca]">
                       {service.vendorName}
                     </span>
 
-                    <span className="mt-0.5 flex items-center gap-1 text-[11px] text-[#8a7f79]">
-                      <BadgeCheck className="size-3.5 text-[#8e2333]" />
+                    <span className="mt-0.5 flex items-center gap-1 text-[11px] text-[#bdb5b1]">
+                      <BadgeCheck className="size-3.5 text-[#9e5ff0]" />
                       {service.vendorType}
                     </span>
                   </span>

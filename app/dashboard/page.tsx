@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation"
-import { getSession, normalizeRole } from "@/lib/session"
+import { getAppRole, getSession } from "@/lib/session"
 
 // Entry point for everything that links to "/dashboard" (navbar, avatar menu,
 // OAuth callbacks, post-signup redirects): send the user to their own portal.
@@ -15,7 +15,7 @@ export default async function DashboardPage({
   }
 
   const { welcome } = await searchParams
-  const role = normalizeRole(session.user.role)
+  const role = getAppRole(session.user)
 
   redirect(`/dashboard/${role}${welcome ? "?welcome=1" : ""}`)
 }

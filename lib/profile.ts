@@ -102,6 +102,18 @@ function toMongoId(userId: string): ObjectId | null {
   return ObjectId.isValid(userId) ? new ObjectId(userId) : null
 }
 
+/** The photo URL currently stored on the account ("" when there is none). */
+export async function getUserImage(userId: string): Promise<string> {
+  const _id = toMongoId(userId)
+  if (!_id) return ""
+
+  const doc = await mongoDb
+    .collection("user")
+    .findOne({ _id }, { projection: { image: 1 } })
+
+  return typeof doc?.image === "string" ? doc.image : ""
+}
+
 /** True when an account other than the caller's already uses this address. */
 export async function isEmailTaken(
   userId: string,

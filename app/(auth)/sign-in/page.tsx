@@ -52,6 +52,7 @@ export default function SignInPage({
 }) {
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [googleLoading, setGoogleLoading] = useState(false)
   const [errorMessage, setErrorMessage] = useState("")
 
   const router = useRouter()
@@ -104,13 +105,22 @@ export default function SignInPage({
   }
 
   async function handleGoogleSignIn() {
-    const { error } = await authClient.signIn.social({
-      provider: "google",
-      callbackURL: nextPath,
-    })
+    setErrorMessage("")
+    setGoogleLoading(true)
 
-    if (error) {
-      setErrorMessage(error.message || "Google sign in failed.")
+    try {
+      const { error } = await authClient.signIn.social({
+        provider: "google",
+        callbackURL: nextPath,
+      })
+
+      if (error) {
+        setErrorMessage(error.message || "Google sign in failed.")
+      }
+    } catch {
+      setErrorMessage("Unable to start Google sign in. Please try again.")
+    } finally {
+      setGoogleLoading(false)
     }
   }
 
@@ -242,7 +252,7 @@ export default function SignInPage({
               {/* Sign In */}
               <Button
                 type="submit"
-                disabled={loading}
+                disabled={loading || googleLoading}
                 className="h-11 w-full gap-2 rounded-lg bg-[#7c1d2e] text-sm font-semibold text-white shadow-[0_8px_20px_-8px_rgba(124,29,46,0.6)] transition-all hover:bg-[#6b1826]"
               >
                 {loading ? "Signing In..." : "Sign In"}
@@ -266,10 +276,13 @@ export default function SignInPage({
                 type="button"
                 variant="outline"
                 onClick={handleGoogleSignIn}
+                disabled={loading || googleLoading}
                 className="h-11 w-full gap-2.5 rounded-lg border-[#e4e2df] bg-white text-sm font-medium text-[#2b1414] hover:bg-[#f7f6f4] hover:text-[#2b1414]"
               >
                 <GoogleIcon />
-                Continue with Google
+                {googleLoading
+                  ? "Connecting to Google..."
+                  : "Continue with Google"}
               </Button>
             </form>
 

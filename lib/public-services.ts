@@ -27,6 +27,8 @@ export type PublicService = {
   price: number
   location: string
   description: string
+  /** Owner account id; empty on seeded showcase listings. */
+  vendorId: string
   vendorName: string
   vendorType: string
   featuredPartner: boolean
@@ -72,12 +74,15 @@ function readCreatedAt(record: Record<string, unknown>): string {
 }
 
 /**
- * Documents hidden from the marketplace are paused listings and rejected
- * ones. Everything else (including the seeded showcase, which carries
- * neither field) is browsable.
+ * Pending/rejected vendor submissions and paused listings are hidden.
+ * Seeded showcase listings have no status and remain browsable.
  */
 function isBrowsable(record: Record<string, unknown>): boolean {
-  return record.isActive !== false && record.status !== "rejected"
+  return (
+    record.isActive !== false &&
+    record.status !== "pending" &&
+    record.status !== "rejected"
+  )
 }
 
 function toPublicService(raw: unknown): PublicService | null {
@@ -98,6 +103,7 @@ function toPublicService(raw: unknown): PublicService | null {
     price,
     location,
     description: readString(record, "description"),
+    vendorId: readString(record, "vendorId"),
     vendorName: readString(record, "vendorName"),
     vendorType: readString(record, "vendorType") || "Verified Vendor",
     featuredPartner: record.featuredPartner === true,

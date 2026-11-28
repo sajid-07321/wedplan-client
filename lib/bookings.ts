@@ -7,6 +7,7 @@ import {
   isBookingStatus,
   type BookingCreateFormData,
   type BookingListItem,
+  type VendorBookingAction,
 } from "@/app/types/bookings"
 import { getPublicService } from "@/lib/public-services"
 
@@ -184,6 +185,8 @@ function toBookingListItem(raw: unknown): BookingListItem | null {
     status: isBookingStatus(record.status) ? record.status : "pending",
     customerName:
       typeof record.customerName === "string" ? record.customerName : "",
+    customerEmail:
+      typeof record.customerEmail === "string" ? record.customerEmail : "",
     createdAt,
   }
 }
@@ -314,6 +317,7 @@ export async function createBooking(
       serviceTitle: service.title,
       serviceImage: service.imageUrl,
       serviceCategory: service.category,
+      vendorId: service.vendorId,
       vendorName: service.vendorName || "WedPlan Vendor",
       price: service.price,
       eventDate: data.eventDate,
@@ -337,6 +341,163 @@ export async function createBooking(
     return {
       status: 503,
       message: "We could not send your booking request. Please try again.",
+    }
+  }
+}
+
+/** Ids of every listing owned by this vendor, as booking snapshots store them. */
+async function listOwnedServiceIds(vendorId: string): Promise<string[]> {
+  try {
+    const docs = await mongoDb
+      .collection("services")
+      .find({ vendorId })
+      .project({ _id: 1 })
+      .toArray()
+
+    return docs
+      .map((doc) =>
+        doc._id instanceof ObjectId ? doc._id.toHexString() : String(doc._id)
+      )
+      .filter(Boolean)
+  } catch (err) {
+    console.error(
+      "[bookings] owned-service lookup failed:",
+      err instanceof Error ? err.message : err
+    )
+    return []
+  }
+}
+
+/**
+ * Incoming requests for this vendor's listings, newest first. Bookings are
+ * matched by the vendor id snapshot when present, and by service ownership
+ * for requests created before that snapshot existed.
+ */
+export async function listVendorBookings(
+  vendorId: string
+): Promise<BookingListItem[]> {
+  const serviceIds = await listOwnedServiceIds(vendorId)
+  const clauses: object[] = [{ vendorId }]
+  if (serviceIds.length > 0) clauses.push({ serviceId: { $in: serviceIds } })
+
+  try {
+    const docs = await mongoDb
+      .collection("bookings")
+      .find({ $or: clauses })
+      .sort({ createdAt: -1 })
+      .limit(200)
+      .toArray()
+
+    return docs
+      .map(toBookingListItem)
+      .filter((item): item is BookingListItem => item !== null)
+  } catch (err) {
+    console.error(
+      "[bookings] could not load vendor bookings:",
+      err instanceof Error ? err.message : err
+    )
+    return []
+  }
+}
+
+/** True when the booking belongs to a listing this vendor owns. */
+async function vendorOwnsBooking(
+  vendorId: string,
+  booking: Record<string, unknown>
+): Promise<boolean> {
+  if (booking.vendorId === vendorId) return true
+
+  const serviceId =
+    typeof booking.serviceId === "string" ? booking.serviceId.trim() : ""
+  if (!serviceId) return false
+
+  const idClauses: object[] = [{ _id: serviceId }]
+  if (ObjectId.isValid(serviceId)) {
+    idClauses.push({ _id: new ObjectId(serviceId) })
+  }
+
+  try {
+    const service = await mongoDb
+      .collection("services")
+      .findOne({ vendorId, $or: idClauses })
+
+    return service !== null
+  } catch (err) {
+    console.error(
+      "[bookings] ownership check failed:",
+      err instanceof Error ? err.message : err
+    )
+    return false
+  }
+}
+
+/**
+ * Accept, reject, or complete one of the vendor's incoming requests.
+ * Ownership is checked against the service document, so a vendor can never
+ * act on another vendor's booking even with a valid id.
+ */
+export async function updateVendorBooking(
+  vendorId: string,
+  bookingId: string,
+  action: VendorBookingAction
+): Promise<{ booking: BookingListItem } | BookingFailure> {
+  if (!/^[0-9a-f]{24}$/i.test(bookingId)) {
+    return { status: 400, message: "Invalid booking id." }
+  }
+
+  const _id = new ObjectId(bookingId)
+
+  try {
+    const doc = await mongoDb.collection("bookings").findOne({ _id })
+    if (!doc) {
+      return { status: 404, message: "Booking not found." }
+    }
+
+    const record = doc as Record<string, unknown>
+    if (!(await vendorOwnsBooking(vendorId, record))) {
+      return { status: 404, message: "Booking not found." }
+    }
+
+    const requiredStatus = action === "complete" ? "accepted" : "pending"
+    if (record.status !== requiredStatus) {
+      return {
+        status: 409,
+        message:
+          action === "complete"
+            ? "Only accepted bookings can be marked completed."
+            : "Only pending requests can be accepted or rejected.",
+      }
+    }
+
+    const nextStatus =
+      action === "accept"
+        ? "accepted"
+        : action === "reject"
+          ? "rejected"
+          : "completed"
+
+    const updated = await mongoDb
+      .collection("bookings")
+      .findOneAndUpdate(
+        { _id, status: requiredStatus },
+        { $set: { status: nextStatus, updatedAt: new Date() } },
+        { returnDocument: "after" }
+      )
+
+    const booking = updated ? toBookingListItem(updated) : null
+    if (!booking) {
+      return { status: 409, message: "This request has already been updated." }
+    }
+
+    return { booking }
+  } catch (err) {
+    console.error(
+      "[bookings] vendor update failed:",
+      err instanceof Error ? err.message : err
+    )
+    return {
+      status: 503,
+      message: "We could not update that booking. Please try again.",
     }
   }
 }

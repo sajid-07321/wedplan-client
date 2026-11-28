@@ -1,10 +1,23 @@
 /**
  * Shared plumbing for the client-side wrappers in `lib/actions`. The browser
  * only ever talks to our own route handlers — never to the backend directly,
- * and never to a third-party service such as imgBB.
+ * and never to a third-party service such as an image host.
  *
- * Every wrapper throws `Error(message)` with a user-presentable message.
+ * Every wrapper throws `ApiRequestError` with a user-presentable message.
+ * Routes may add a machine-readable `code` (for example
+ * `SUBSCRIPTION_REQUIRED`) that callers can branch on.
  */
+
+export class ApiRequestError extends Error {
+  code?: string
+
+  constructor(message: string, code?: string) {
+    super(message)
+    this.name = "ApiRequestError"
+    this.code = code
+  }
+}
+
 export async function request<T extends { success: boolean }>(
   path: string,
   init?: RequestInit
@@ -26,26 +39,34 @@ export async function request<T extends { success: boolean }>(
     })
   } catch {
     // Network-level failure (offline, DNS, aborted) — no details to expose.
-    throw new Error("Could not reach the server. Please check your connection.")
+    throw new ApiRequestError(
+      "Could not reach the server. Please check your connection."
+    )
   }
 
   // The routes always answer with JSON, but a proxy or crash page might not,
   // so parsing must never throw past here.
-  let parsed: { success?: unknown; message?: unknown } | null = null
+  let parsed: { success?: unknown; message?: unknown; code?: unknown } | null =
+    null
   try {
     const body: unknown = await response.json()
     if (typeof body === "object" && body !== null && !Array.isArray(body)) {
-      parsed = body as { success?: unknown; message?: unknown }
+      parsed = body as {
+        success?: unknown
+        message?: unknown
+        code?: unknown
+      }
     }
   } catch {
     parsed = null
   }
 
   if (!response.ok || parsed?.success !== true) {
-    throw new Error(
+    throw new ApiRequestError(
       typeof parsed?.message === "string"
         ? parsed.message
-        : "Something went wrong. Please try again."
+        : "Something went wrong. Please try again.",
+      typeof parsed?.code === "string" ? parsed.code : undefined
     )
   }
 

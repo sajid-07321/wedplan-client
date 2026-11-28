@@ -78,6 +78,7 @@ export type BookingListItem = {
   message: string
   status: BookingStatus
   customerName: string
+  customerEmail: string
   /** ISO timestamp of when the request was sent. */
   createdAt: string
 }

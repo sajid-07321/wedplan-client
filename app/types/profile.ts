@@ -1,3 +1,9 @@
+import {
+  IMAGE_MAX_BYTES,
+  IMAGE_TYPES,
+  type ImageUploadApiResponse,
+} from "@/app/types/images"
+
 /**
  * Profile settings types — shared by the profile screens, their client form,
  * and the `/api/profile` route handlers.
@@ -7,16 +13,11 @@
 export const PROFILE_LIMITS = {
   name: 100,
   email: 254,
-  /** imgBB rejects anything larger than this. */
-  photoBytes: 5 * 1024 * 1024,
+  photoBytes: IMAGE_MAX_BYTES,
 } as const
 
 /** Accepted photo types — must match the file input's `accept` attribute. */
-export const PROFILE_PHOTO_TYPES = [
-  "image/png",
-  "image/jpeg",
-  "image/webp",
-] as const
+export const PROFILE_PHOTO_TYPES = IMAGE_TYPES
 
 /** What the browser renders and may send to POST /api/profile. */
 export type ProfileFormValues = {
@@ -29,5 +30,4 @@ export type ProfileApiResponse =
   { success: true; message: string } | { success: false; message: string }
 
 /** POST /api/profile/photo */
-export type ProfilePhotoApiResponse =
-  { success: true; url: string } | { success: false; message: string }
+export type ProfilePhotoApiResponse = ImageUploadApiResponse

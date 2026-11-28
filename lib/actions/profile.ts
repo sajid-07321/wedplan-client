@@ -7,7 +7,7 @@ import { request } from "@/lib/actions/request"
 
 /**
  * Wrappers for the profile routes. The browser only ever talks to our own
- * handlers — the imgBB key and the database stay on the server.
+ * handlers — the database stays on the server.
  *
  * Both throw `Error(message)` with a user-presentable message.
  */

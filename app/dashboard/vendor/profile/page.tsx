@@ -9,6 +9,7 @@ const VendorProfilePage = async () => {
       role="vendor"
       initial={{ name: session.user.name, email: session.user.email }}
       initialImage={session.user.image ?? null}
+      tone="dark"
     />
   )
 }

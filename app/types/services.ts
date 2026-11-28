@@ -27,6 +27,7 @@ export const SERVICE_LIMITS = {
   location: 160,
   description: 5000,
   price: 10_000_000,
+  imageUrl: 500,
 } as const
 
 /** What the client may submit. */
@@ -36,13 +37,12 @@ export type ServiceFormData = {
   price: number
   location: string
   description: string
+  /** Listing photo from POST /api/uploads; "" when the vendor skipped it. */
+  imageUrl: string
 }
 
-/**
- * More statuses will be added alongside admin approval/rejection; the document
- * shape already reserves `status` for them.
- */
-export type ServiceStatus = "pending"
+/** Admin moderation status for vendor-submitted services. */
+export type ServiceStatus = "pending" | "approved" | "rejected"
 
 /** Persisted shape of a document in the `services` collection. */
 export type ServiceDocument = ServiceFormData & {
@@ -74,6 +74,8 @@ export type ApiSuccessResponse = {
 export type ApiErrorResponse = {
   success: false
   message: string
+  /** Machine-readable reason the client can branch on (e.g. plan limit). */
+  code?: "SUBSCRIPTION_REQUIRED"
 }
 
 export type ServiceApiResponse = ApiSuccessResponse | ApiErrorResponse

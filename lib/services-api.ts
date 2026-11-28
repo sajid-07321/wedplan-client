@@ -4,8 +4,10 @@ import {
   type ApiErrorResponse,
   type ServiceFormData,
   type ServiceListItem,
+  type ServiceStatus,
 } from "@/app/types/services"
-import { getSession, normalizeRole } from "@/lib/session"
+import { isSafeImageUrl } from "@/app/types/images"
+import { getAppRole, getSession } from "@/lib/session"
 
 /**
  * Shared plumbing for the `/api/services` route handlers: session gatekeeping,
@@ -39,7 +41,7 @@ export async function requireVendorApi(): Promise<
   }
 
   // normalizeRole() defaults to "customer", so an unknown role can never pass.
-  if (normalizeRole(session.user.role) !== "vendor") {
+  if (getAppRole(session.user) !== "vendor") {
     return apiError(403, "Only vendor accounts can manage services.")
   }
 
@@ -116,11 +118,35 @@ export function validateServicePayload(body: unknown): ValidationResult {
     }
   }
 
+  // Optional listing photo: only a path our upload route produced, or a plain
+  // https image, is accepted. `""` means "no photo".
+  let imageUrl = ""
+  if (raw.imageUrl !== undefined && raw.imageUrl !== null) {
+    if (typeof raw.imageUrl !== "string") {
+      return { ok: false, message: "Image URL must be text." }
+    }
+
+    imageUrl = raw.imageUrl.trim()
+    if (imageUrl.length > SERVICE_LIMITS.imageUrl) {
+      return { ok: false, message: "Image URL is too long." }
+    }
+    if (imageUrl && !isSafeImageUrl(imageUrl)) {
+      return { ok: false, message: "Please upload a valid image." }
+    }
+  }
+
   // Rebuild the payload from scratch so extra client fields (vendorId,
   // status, isActive, createdAt, …) can never reach the backend.
   return {
     ok: true,
-    data: { serviceName, category, price: raw.price, location, description },
+    data: {
+      serviceName,
+      category,
+      price: raw.price,
+      location,
+      description,
+      imageUrl,
+    },
   }
 }
 
@@ -133,6 +159,10 @@ export function toServiceListItem(raw: unknown): ServiceListItem | null {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return null
 
   const record = raw as Record<string, unknown>
+  const status: ServiceStatus =
+    record.status === "approved" || record.status === "rejected"
+      ? record.status
+      : "pending"
 
   const id = typeof record.id === "string" ? record.id.trim() : ""
   const serviceName =
@@ -149,6 +179,8 @@ export function toServiceListItem(raw: unknown): ServiceListItem | null {
     typeof record.category === "string" && isServiceCategory(record.category)
       ? record.category
       : null
+  const imageUrl =
+    typeof record.imageUrl === "string" ? record.imageUrl.trim() : ""
 
   if (!id || !serviceName || !location || price === null || !category) {
     return null
@@ -161,9 +193,8 @@ export function toServiceListItem(raw: unknown): ServiceListItem | null {
     price,
     location,
     description,
-    // ServiceStatus only has "pending" today; widen this when admin approval
-    // statuses arrive.
-    status: "pending",
+    imageUrl: imageUrl && isSafeImageUrl(imageUrl) ? imageUrl : "",
+    status,
     isActive: record.isActive !== false,
     createdAt:
       typeof record.createdAt === "string"
